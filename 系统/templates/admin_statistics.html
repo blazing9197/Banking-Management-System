@@ -1,0 +1,135 @@
+{% extends 'admin_dashboard.html' %}
+
+{% block content %}
+<div class="dashboard" style="padding: 20px;">
+  <h2 style="margin-bottom: 20px;">📊 图表展示查询统计</h2>
+
+  <!-- 第一排：饼图独占一行 -->
+  <div style="max-width: 600px; margin-bottom: 40px;">
+    <h3>交易类型占比</h3>
+    <canvas id="pieChart"></canvas>
+  </div>
+
+  <!-- 第二排：按日和按小时折线图并排 -->
+  <div style="display: flex; gap: 40px; justify-content: space-between; margin-bottom: 60px;">
+    <!-- 按日折线图 -->
+    <div style="flex: 1; min-width: 300px; max-width: 600px;">
+      <h3>各类型交易趋势（按日）</h3>
+      <canvas id="multiLineChart"></canvas>
+    </div>
+
+    <!-- 按小时折线图 -->
+    <div style="flex: 1; min-width: 300px; max-width: 600px;">
+      <h3>各类型交易趋势（按小时）</h3>
+      <canvas id="hourMultiLineChart"></canvas>
+    </div>
+  </div>
+
+  <!-- 第三排：客户交易总额柱状图 -->
+  <div style="max-width: 1000px; margin-left: auto; margin-right: auto;">
+    <h3>客户交易总额</h3>
+    <canvas id="barChart"></canvas>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // 饼图
+  new Chart(document.getElementById('pieChart'), {
+    type: 'pie',
+    data: {
+      labels: {{ type_labels|tojson }},
+      datasets: [{
+        data: {{ type_values|tojson }},
+        backgroundColor: ['#4CAF50', '#FF9800']
+      }]
+    },
+    options: {
+      responsive: true
+    }
+  });
+
+  // 按日折线图
+  new Chart(document.getElementById('multiLineChart'), {
+    type: 'line',
+    data: {
+      labels: {{ date_labels|tojson }},
+      datasets: [
+        {
+          label: '存入',
+          data: {{ deposit_series|tojson }},
+          borderColor: '#4CAF50',
+          fill: false
+        },
+        {
+          label: '支取',
+          data: {{ withdraw_series|tojson }},
+          borderColor: '#FF9800',
+          fill: false
+        },
+        {
+          label: '转账',
+          data: {{ transfer_series|tojson }},
+          borderColor: '#2196F3',
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+
+  // 按小时折线图
+  new Chart(document.getElementById('hourMultiLineChart'), {
+    type: 'line',
+    data: {
+      labels: {{ hour_labels|tojson }},
+      datasets: [
+        {
+          label: '存入',
+          data: {{ hour_deposit_series|tojson }},
+          borderColor: '#4CAF50',
+          fill: false
+        },
+        {
+          label: '支取',
+          data: {{ hour_withdraw_series|tojson }},
+          borderColor: '#FF9800',
+          fill: false
+        },
+        {
+          label: '转账',
+          data: {{ hour_transfer_series|tojson }},
+          borderColor: '#2196F3',
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+
+  // 客户交易总额柱状图
+  new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ customer_labels|tojson }},
+      datasets: [{
+        label: '交易总额（元）',
+        data: {{ customer_totals|tojson }},
+        backgroundColor: 'rgba(54, 162, 235, 0.6)',
+        borderColor: 'rgba(54, 162, 235, 1)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+</script>
+{% endblock %}

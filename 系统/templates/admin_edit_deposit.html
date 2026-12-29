@@ -1,0 +1,109 @@
+{% extends 'admin_dashboard.html' %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto; padding: 30px;">
+  <h2 class="mb-4 text-center">编辑存款业务</h2>
+
+  <form id="depositForm" method="POST">
+    <!-- 存款编号 -->
+    <div class="form-group mb-3">
+      <label>存款编号</label>
+      <input type="text" name="savingID" class="form-control" 
+             value="{{ deposit.savingID }}" readonly required>
+    </div>
+
+    <!-- 存款名称 -->
+    <div class="form-group mb-3">
+      <label>存款名称</label>
+      <select name="savingName" id="savingName" class="form-control" required onchange="onSavingNameChange()">
+        <option value="">-- 请选择 --</option>
+        <option value="活期" {% if deposit.savingName == '活期' %}selected{% endif %}>活期</option>
+        <option value="定期" {% if deposit.savingName == '定期' %}selected{% endif %}>定期</option>
+        <option value="定活两便" {% if deposit.savingName == '定活两便' %}selected{% endif %}>定活两便</option>
+        <option value="零存整取" {% if deposit.savingName == '零存整取' %}selected{% endif %}>零存整取</option>
+      </select>
+    </div>
+
+    <!-- 年限输入 -->
+    <div class="form-group mb-3" id="yearContainer" style="display:none;">
+      <label>存款年限（年）</label>
+      <input type="number" id="yearInput" min="1" value="1" class="form-control" onchange="updateDescription()" oninput="updateDescription()">
+    </div>
+
+    <!-- 存款描述 -->
+    <div class="form-group mb-4">
+      <label>存款描述</label>
+      <input type="text" name="descrip" id="descrip" class="form-control" readonly
+             value="{{ deposit.descrip }}">
+    </div>
+
+    <!-- 按钮区域 -->
+    <div class="d-flex justify-content-center gap-4 mt-4">
+      <button type="submit" class="btn btn-primary px-5">提交</button>
+      <a href="{{ url_for('deposits') }}" class="btn btn-secondary px-5">返回</a>
+    </div>
+  </form>
+</div>
+
+<script>
+function onSavingNameChange() {
+  const name = document.getElementById('savingName').value;
+  const yearContainer = document.getElementById('yearContainer');
+  if (name === '定期' || name === '零存整取') {
+    yearContainer.style.display = 'block';
+  } else {
+    yearContainer.style.display = 'none';
+  }
+  updateDescription();
+}
+
+function updateDescription() {
+  const name = document.getElementById('savingName').value;
+  const year = document.getElementById('yearInput').value || '1';
+  const descripInput = document.getElementById('descrip');
+
+  let description = '';
+  switch(name) {
+    case '活期':
+      description = '按存款日结算利息，可随时支取';
+      break;
+    case '定期':
+      description = `存款期为${year}年，到期一次性支取本息`;
+      break;
+    case '定活两便':
+      description = '定期存款，可按活期提前支取，利息按支取时间计算';
+      break;
+    case '零存整取':
+      description = `按月定期存入，期满一次支取，存款期为${year}年`;
+      break;
+    default:
+      description = '';
+  }
+  descripInput.value = description;
+}
+
+// 页面加载时初始化年限和描述
+document.addEventListener('DOMContentLoaded', () => {
+  onSavingNameChange();
+});
+
+document.getElementById('depositForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const formData = new FormData(this);
+
+  fetch(location.href, {  // 提交到当前URL
+    method: 'POST',
+    body: formData
+  }).then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        alert('✅ 修改成功！');
+        window.location.href = '{{ url_for("deposits") }}';
+      } else {
+        alert('❌ ' + data.message);
+      }
+    }).catch(() => {
+      alert('⚠️ 提交失败，请稍后再试。');
+    });
+});
+</script>
+{% endblock %}

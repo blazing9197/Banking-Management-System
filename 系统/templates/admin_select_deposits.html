@@ -1,0 +1,165 @@
+{% extends 'admin_dashboard.html' %}
+{% block title %}存款业务查询与管理{% endblock %}
+
+{% block content %}
+<!-- 顶部标题 -->
+<div class="d-flex align-items-center justify-content-center mb-4"
+     style="font-size: 24px; font-weight: bold; color: #333;">
+  <i class="bi bi-clipboard-data-fill" style="font-size: 30px; color: #3f51b5; margin-right: 10px;"></i>
+  存款业务管理
+</div>
+
+<div style="max-width: 1000px; margin: 0 auto; padding: 0 20px;">
+
+  <!-- 查询表单 -->
+  <div class="card p-4 mb-4">
+    <h5 class="fw-bold mb-3">🔍 查询存款业务</h5>
+
+    {% if error %}
+      <div class="alert alert-warning">{{ error }}</div>
+    {% endif %}
+
+    <form method="get" class="row gy-2 gx-3 align-items-center">
+      <div class="col-md-3">
+        <label class="form-label">查询模式</label>
+        <select name="mode" id="mode" class="form-select" onchange="onModeChange()">
+          <option value="">-- 请选择 --</option>
+          <option value="exact" {% if mode == 'exact' %}selected{% endif %}>精确查询</option>
+          <option value="fuzzy" {% if mode == 'fuzzy' %}selected{% endif %}>模糊查询</option>
+          <option value="range" {% if mode == 'range' %}selected{% endif %}>范围查询</option>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">字段</label>
+        <select name="field" id="field" class="form-select">
+          <option value="">-- 请选择 --</option>
+          <option value="savingID" {% if field == 'savingID' %}selected{% endif %}>存款编号</option>
+          <option value="savingName" {% if field == 'savingName' %}selected{% endif %}>存款名称</option>
+          <option value="descrip" {% if field == 'descrip' %}selected{% endif %}>存款描述</option>
+        </select>
+      </div>
+
+      <div class="col-sm-4" id="value-container" style="display: none;">
+        <label class="form-label">查询值</label>
+        <input type="text" id="input-value" name="value" class="form-control"
+               placeholder="请输入查询值" value="{{ value }}">
+      </div>
+
+      <div class="col-sm-4" id="range-container" style="display: none;">
+        <label class="form-label">上限 / 下限</label>
+        <div class="d-flex gap-2">
+          <input type="text" name="low" class="form-control" placeholder="上限" value="{{ low }}">
+          <input type="text" name="high" class="form-control" placeholder="下限" value="{{ high }}">
+        </div>
+      </div>
+
+      <div class="col-12 mt-3 d-flex justify-content-start gap-3">
+        <button type="submit" class="btn btn-gray">查询</button>
+        <a href="{{ url_for('deposits') }}" class="btn btn-secondary">重置</a>
+        <a href="{{ url_for('add_deposit') }}" class="btn btn-gray">➕ 添加业务</a>
+        <a href="#" class="btn btn-gray" id="export-btn" onclick="return confirmExport()">导出存款业务 CSV</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- 数据与操作区 -->
+  <div class="card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold mb-0">📄 存款业务列表</h5>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle table-hover text-center">
+        <thead class="table-light">
+          <tr>
+            <th>存款编号</th>
+            <th>存款名称</th>
+            <th>存款描述</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in deposits %}
+          <tr>
+            <td>{{ d.savingID }}</td>
+            <td>{{ d.savingName }}</td>
+            <td>{{ d.descrip }}</td>
+            <td>
+              <a href="{{ url_for('edit_deposit', savingID=d.savingID) }}" class="btn btn-sm btn-outline-primary me-2">编辑</a>
+              <a href="{{ url_for('delete_deposit', savingID=d.savingID) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定删除该业务吗？')">删除</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-muted">暂无数据</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const exactFields = ['savingID', 'savingName'];
+  const fuzzyFields = ['savingID', 'savingName', 'descrip'];
+  const rangeFields = ['savingID'];
+  const alwaysDisabled = [];
+
+  function onModeChange() {
+    const mode = document.getElementById('mode').value;
+    const valueBox = document.getElementById('value-container');
+    const rangeBox = document.getElementById('range-container');
+    const fieldSelect = document.getElementById('field');
+
+    valueBox.style.display = (mode === 'exact' || mode === 'fuzzy') ? 'block' : 'none';
+    rangeBox.style.display = (mode === 'range') ? 'block' : 'none';
+
+    const options = fieldSelect.options;
+    const enabledFields = mode === 'exact' ? exactFields :
+                          mode === 'fuzzy' ? fuzzyFields :
+                          mode === 'range' ? rangeFields : [];
+
+    for (let i = 0; i < options.length; i++) {
+      const opt = options[i];
+      const val = opt.value;
+      opt.disabled = val !== '' && (alwaysDisabled.includes(val) || !enabledFields.includes(val));
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', onModeChange);
+
+  // 导出确认弹窗，带当前查询参数导出CSV
+  function confirmExport() {
+    const btn = document.getElementById('export-btn');
+
+    if (btn.dataset.downloading === 'true') {
+      alert("⏳ 正在导出中，请稍等...");
+      return false;
+    }
+
+    if (!confirm("📥 确定要导出当前筛选后的存款业务数据？")) return false;
+
+    btn.dataset.downloading = 'true';
+    btn.textContent = "导出中...";
+
+    // 带上当前页面的查询参数导出
+    const query = window.location.search;
+    const downloadUrl = "/deposits/export" + query;
+
+    // 创建临时 a 标签触发下载
+    const a = document.createElement('a');
+    a.href = downloadUrl;
+    a.download = '';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(() => {
+      btn.dataset.downloading = 'false';
+      btn.textContent = "导出 CSV";
+    }, 2000);
+
+    return false;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends 'admin_dashboard.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 30px auto; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); background-color: #fff;">
+  <h2 class="mb-4 text-center">{{ '编辑客户' if customer else '添加客户' }}</h2>
+  <form method="post" id="addForm" class="form">
+    <div class="form-group mb-3">
+      <label>姓名</label>
+      <input type="text" name="customerName" value="{{ customer.customerName if customer }}" required class="form-control" placeholder="请输入客户姓名">
+    </div>
+    <div class="form-group mb-3">
+      <label>身份证号</label>
+      <input type="text" name="PID" value="{{ customer.PID if customer }}" required class="form-control" placeholder="请输入身份证号">
+    </div>
+    <div class="form-group mb-3">
+      <label>电话</label>
+      <input type="text" name="telephone" value="{{ customer.telephone if customer }}" required class="form-control" placeholder="请输入联系电话">
+    </div>
+    <div class="form-group mb-4">
+      <label>地址</label>
+      <input type="text" name="address" value="{{ customer.address if customer }}" class="form-control" placeholder="请输入联系地址（选填）">
+    </div>
+    <div class="d-flex justify-content-center gap-3">
+      <button type="submit" class="btn btn-primary px-5">提交</button>
+      <a href="{{ url_for('customers') }}" class="btn btn-secondary px-4">返回</a>
+    </div>
+  </form>
+</div>
+
+<script>
+document.getElementById('addForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+
+  const formData = new FormData(this);
+  const urlParams = new URLSearchParams(window.location.search);
+  const nextParam = urlParams.get('next') || '/customers';
+
+  fetch(`/customers/add?next=${encodeURIComponent(nextParam)}`, {
+    method: 'POST',
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      let message = '✅ 客户添加成功！';
+
+      if (data.next && data.next.includes('/cards/add')) {
+        message += '\n🎉 已自动为其开通银行卡！\n' +
+                   '卡号：' + data.cardID + '\n' +
+                   '初始余额：' + data.balance + ' 元\n' +
+                   '密码：' + data.pass + '\n' +
+                   '存款类型：' + data.savingID + '（活期）';
+      }
+
+      alert(message);
+      window.location.href = data.next || '/customers';
+
+    } else {
+      alert('❌ ' + data.message);
+    }
+  })
+  .catch(error => {
+    alert('⚠️ 提交失败，请稍后再试。');
+    console.error(error);
+  });
+});
+</script>
+{% endblock %}

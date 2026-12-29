@@ -1,0 +1,108 @@
+{% extends 'admin_dashboard.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 30px auto; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); background-color: #fff;">
+  <h2 class="mb-4 text-center">添加银行卡</h2>
+
+  <form id="cardForm" method="POST">
+    <!-- 存款类型 -->
+    <div class="form-group mb-3">
+      <label>存款类型</label>
+      <select name="savingID" required class="form-control" id="savingID">
+        <option value="">请选择</option>
+        {% for d in deposit_types %}
+          <option value="{{ d.savingID }}">{{ d.savingName }}</option>
+        {% endfor %}
+        <option value="__new__">➕ 新建存款类型</option>
+      </select>
+    </div>
+
+    <!-- 所属客户编号 -->
+    <div class="form-group mb-3">
+      <label>所属客户编号</label>
+      <select name="customerID" required class="form-control" id="customerID">
+        <option value="">请选择客户</option>
+        {% for c in customers %}
+          <option value="{{ c.customerID }}">{{ c.customerID }} - {{ c.customerName }}</option>
+        {% endfor %}
+        <option value="__new__">➕ 新建客户</option>
+      </select>
+    </div>
+
+    <!-- 卡号 -->
+    <div class="form-group mb-3">
+      <label>卡号</label>
+      <input type="text" name="cardID" required pattern="^10103576\d{8}$" title="卡号必须是16位数字，且以10103576开头" class="form-control" placeholder="例如：1010357600000000">
+    </div>
+
+    <!-- 密码 -->
+    <div class="form-group mb-3">
+      <label>密码</label>
+      <input type="text" name="pass" required class="form-control" placeholder="请输入6位数字密码">
+    </div>
+
+    <!-- 是否挂失 -->
+    <div class="form-group mb-4 d-flex align-items-center gap-2">
+      <label>是否挂失</label>
+      <input type="checkbox" name="IsReportLoss" style="margin-left:10px;">
+    </div>
+
+    <!-- 按钮 -->
+    <div class="d-flex justify-content-center gap-3">
+      <button type="submit" class="btn btn-primary px-5">提交</button>
+      <a href="{{ url_for('cards') }}" class="btn btn-secondary px-4">返回</a>
+    </div>
+  </form>
+</div>
+
+<script>
+// 新建客户跳转
+document.querySelector('select[name="customerID"]').addEventListener('change', function() {
+  if (this.value === '__new__') {
+    const currentPath = window.location.pathname;
+    window.location.href = "{{ url_for('add_customer') }}" + '?next=' + encodeURIComponent(currentPath) + '&from_card=1';
+  }
+});
+
+// 新建存款类型跳转
+document.querySelector('select[name="savingID"]').addEventListener('change', function () {
+  if (this.value === '__new__') {
+    const currentPath = window.location.pathname;
+    window.location.href = "{{ url_for('add_deposit') }}" + '?next=' + encodeURIComponent(currentPath) + '&from_card=1';
+  }
+});
+
+// 表单提交
+document.getElementById('cardForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+
+  const formData = new FormData(this);
+  fetch('/cards/add', {
+    method: 'POST',
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      alert('✅ 添加成功！');
+      window.location.href = '/cards';
+    } else {
+      alert('❌ ' + data.message);
+    }
+  })
+  .catch(err => {
+    alert('⚠️ 请求失败，请稍后再试');
+    console.error(err);
+  });
+});
+
+// 页面加载后如果有from_card=1参数，弹提示
+window.addEventListener('load', () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('from_card') === '1') {
+    alert('✅ 存款类型添加成功！\n🎉 请继续填写银行卡信息~');
+    history.replaceState(null, '', window.location.pathname);
+  }
+});
+</script>
+{% endblock %}

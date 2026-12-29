@@ -1,0 +1,122 @@
+{% extends 'admin_dashboard.html' %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 30px auto; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); background-color: #fff;">
+  <h2 class="mb-4 text-center">添加存款业务</h2>
+
+  <form id="depositForm" method="POST">
+    <div class="form-group mb-3">
+      <label>存款名称</label>
+      <select name="savingName" id="savingName" class="form-control" required onchange="onSavingNameChange()">
+        <option value="">-- 请选择 --</option>
+        <option value="活期">活期</option>
+        <option value="定期">定期</option>
+        <option value="定活两便">定活两便</option>
+        <option value="零存整取">零存整取</option>
+      </select>
+    </div>
+
+    <div class="form-group mb-3" id="yearContainer" style="display:none;">
+      <label>存款年限（年）</label>
+      <input type="number" id="yearInput" name="year" min="1" max="99" value="1" class="form-control" onchange="updateDescription()" oninput="updateDescription()">
+    </div>
+
+    <div class="form-group mb-4">
+      <label>存款描述</label>
+      <input type="text" name="descrip" id="descrip" class="form-control" readonly>
+    </div>
+
+    <div class="d-flex justify-content-center gap-4 mt-4">
+      <button type="submit" class="btn btn-primary px-5" id="submitBtn">提交</button>
+      <a href="{{ url_for('deposits') }}" class="btn btn-secondary px-5">返回</a>
+    </div>
+  </form>
+</div>
+
+<script>
+function numberToChinese(num) {
+  const digits = ['零','一','二','三','四','五','六','七','八','九'];
+  if(num < 10) {
+    return digits[num];
+  } else if(num < 20) {
+    return '十' + (num % 10 === 0 ? '' : digits[num % 10]);
+  } else {
+    return digits[Math.floor(num / 10)] + '十' + (num % 10 === 0 ? '' : digits[num % 10]);
+  }
+}
+
+function onSavingNameChange() {
+  const name = document.getElementById('savingName').value;
+  const yearContainer = document.getElementById('yearContainer');
+  if (name === '定期' || name === '零存整取') {
+    yearContainer.style.display = 'block';
+  } else {
+    yearContainer.style.display = 'none';
+  }
+  updateDescription();
+}
+
+function updateDescription() {
+  const name = document.getElementById('savingName').value;
+  const yearVal = document.getElementById('yearInput').value || '1';
+  const year = parseInt(yearVal);
+  const descripInput = document.getElementById('descrip');
+
+  let description = '';
+  switch(name) {
+    case '活期':
+      description = '按存款日结算利息';
+      break;
+    case '定期':
+      description = `存款期为${year}年`;
+      break;
+    case '定活两便':
+      description = '定期存款，可按活期提前支取，利息按支取时间计算';
+      break;
+    case '零存整取':
+      description = `存款期为${year}年`;
+      break;
+    default:
+      description = '';
+  }
+  descripInput.value = description;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  onSavingNameChange();
+});
+
+// 表单提交
+document.getElementById('depositForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const submitBtn = document.getElementById('submitBtn');
+  submitBtn.disabled = true;
+
+  const formData = new FormData(this);
+
+  fetch('{{ url_for("add_deposit") }}', {
+    method: 'POST',
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    submitBtn.disabled = false;
+    if (data.success) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('from_card') === '1') {
+        alert('✅ 存款类型添加成功！\n🎉 请继续填写银行卡信息~');
+        window.location.href = "{{ url_for('add_card') }}";
+      } else {
+        alert('✅ 存款类型添加成功！');
+        window.location.href = "{{ url_for('deposits') }}";
+      }
+    } else {
+      alert('❌ ' + data.message);
+    }
+  })
+  .catch(() => {
+    submitBtn.disabled = false;
+    alert('⚠️ 提交失败，请稍后再试。');
+  });
+});
+</script>
+{% endblock %}

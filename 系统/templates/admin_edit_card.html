@@ -1,0 +1,83 @@
+{% extends 'admin_dashboard.html' %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 60px auto; padding: 30px;">
+  <h2 class="mb-4 text-center">编辑银行卡</h2>
+  <form id="editCardForm" method="POST">
+    <div class="form-group mb-3">
+      <label>卡号</label>
+      <input type="text" name="cardID" value="{{ card.cardID }}" class="form-control" readonly disabled>
+    </div>
+
+    <div class="form-group mb-3">
+      <label>币种</label>
+      <input type="text" name="curID" value="{{ card.curID }}" class="form-control" required>
+    </div>
+
+    <div class="form-group mb-3">
+      <label>开卡日期</label>
+      <input type="text" name="openDate" value="{{ card.openDate }}" class="form-control" readonly disabled>
+    </div>
+
+    <div class="form-group mb-3">
+      <label>开卡金额</label>
+      <input type="number" name="openMoney" value="{{ card.openMoney }}" class="form-control" step="0.01" readonly disabled>
+    </div>
+
+    <div class="form-group mb-3">
+      <label>账户余额</label>
+      <input type="number" name="balance" value="{{ card.balance }}" class="form-control" step="0.01" required>
+    </div>
+
+    <div class="form-group mb-3">
+      <label>取款密码</label>
+      <input type="text" name="pass" value="{{ card.pass }}" class="form-control" required>
+    </div>
+
+    <div class="form-group mb-3">
+      <label>是否挂失</label>
+      <input type="checkbox" name="IsReportLoss" {% if card.IsReportLoss == '是' %}checked{% endif %}>
+    </div>
+
+    <div class="form-group mb-4">
+      <label>所属客户编号</label>
+      <select class="form-control" disabled>
+        {% for c in customers %}
+        <option value="{{ c.customerID }}" {% if card.customerID == c.customerID %}selected{% endif %}>
+          {{ c.customerID }} - {{ c.customerName }}
+        </option>
+        {% endfor %}
+      </select>
+      <input type="hidden" name="customerID" value="{{ card.customerID }}">
+    </div>
+
+    <div class="d-flex justify-content-center gap-3">
+      <button type="submit" class="btn btn-primary px-5">保存修改</button>
+      <a href="{{ url_for('cards') }}" class="btn btn-secondary px-5">返回</a>
+    </div>
+  </form>
+</div>
+
+<script>
+document.getElementById('editCardForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const formData = new FormData(this);
+  fetch(window.location.href, {
+    method: 'POST',
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      alert("✅ 修改成功！");
+      window.location.href = "{{ url_for('cards') }}";
+    } else {
+      alert("❌ " + data.message);
+    }
+  })
+  .catch(err => {
+    alert("⚠️ 请求失败，请稍后再试");
+    console.error(err);
+  });
+});
+</script>
+{% endblock %}

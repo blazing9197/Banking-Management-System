@@ -1,0 +1,69 @@
+{% extends 'admin_dashboard.html' %}
+{% block content %}
+
+<!-- 页面标题 -->
+<div class="d-flex align-items-center justify-content-center mb-4"
+     style="font-size: 24px; font-weight: bold; color: #333;">
+  <i class="bi bi-clock-history" style="font-size: 30px; color: #3f51b5; margin-right: 10px;"></i>
+  交易记录管理
+</div>
+
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
+  <!-- 操作按钮 -->
+    <!-- 操作按钮 -->
+  <div class="card p-4 mb-4">
+    <h5 class="fw-bold mb-3">🔧 操作</h5>
+    <div class="d-flex gap-3">
+      <a href="{{ url_for('export_transactions') }}" class="btn btn-gray"
+         onclick="return confirm('确定要导出所有交易记录为 CSV 吗？')">📤 导出交易记录 CSV</a>
+      <a href="{{ url_for('export_transaction_summary') }}" class="btn btn-gray"
+         onclick="return confirm('确定要导出按卡号统计的交易总额报表吗？')">📥 导出交易总额报表</a>
+      <a href="{{ url_for('export_monthly_summary') }}" class="btn btn-gray"
+         onclick="return confirm('确定要导出按月统计的交易额汇总报表吗？')">📊 导出月度汇总报表</a>
+    </div>
+  </div>
+
+
+  <!-- 表格展示 -->
+  <div class="card p-4">
+    <h5 class="fw-bold mb-3">📄 交易记录列表</h5>
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle table-hover text-center">
+        <thead class="table-light">
+          <tr>
+            <th>交易编号</th>
+            <th>卡号</th>
+            <th>交易日期</th>
+            <th>交易类型</th>
+            <th>交易金额</th>
+            <th>备注</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in transactions %}
+          <tr>
+            <td>{{ tx.tradeID }}</td>
+            <td>{{ tx.cardID }}</td>
+            <td>{{ tx.tradeDate }}</td>
+            <td>{{ tx.tradeType }}</td>
+            <td>{{ tx.tradeMoney }}</td>
+            <td>{{ tx.remark or '' }}</td>
+            <td>
+              <a href="{{ url_for('delete_transaction', transactionID=tx.tradeID) }}"
+                 class="btn btn-sm btn-outline-danger"
+                 onclick="return confirm('确认删除此交易记录？')">删除</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-muted">暂无交易记录</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
